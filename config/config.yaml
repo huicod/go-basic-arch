@@ -1,0 +1,43 @@
+mysql:
+  dsn: "root:0220059cyCY@tcp(localhost:3306)/lionchat_base?charset=utf8mb4&parseTime=True&loc=Local"
+  max_idle_conns: 10
+  max_open_conns: 100
+  conn_max_lifetime: 3600
+
+jwt:
+  signing_key: "chat-lion-key"
+  expires_time: 86400
+  refresh_token_secret: "refresh-secret"
+  refresh_token_expires_time: 2419200
+  issuer: "go-basic-arch"
+
+server:
+  port: 9922
+  host: "127.0.0.1"
+  environment: "development"
+  service_name: "go-basic-arch"
+  read_timeout: 60
+  write_timeout: 60
+  mode: "debug"
+  cors_origins:
+    - "http://localhost:3000"
+
+redis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
+  pool_size: 100
+  min_idle_conns: 10
+
+log:
+  level: "debug"
+  file_path: "logs"
+  max_size: 100
+  max_backups: 10
+  max_age: 30
+  compress: true
+  format: "console"
+  output: "stdout"
+
+# 注意：这个文件不应包含 go-music-website 或 lionchat 的特定配置
+# 比如 kafka 或 deepseek，因为 go-basic-arch 项目代码中没有定义它们。

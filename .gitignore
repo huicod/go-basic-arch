@@ -1,0 +1,34 @@
+# --- Go ---
+# 编译生成的二进制文件
+main
+app
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# 测试生成的文件
+*.test
+*.out
+
+# --- IDE/编辑器 (可选) ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# --- 日志 (根据你的目录结构) ---
+# 忽略 logs 文件夹下的所有内容，但保留 logs 文件夹本身
+logs/
+!logs/.keep
+*.log
+
+# --- 敏感配置 (安全!) ---
+# 忽略生产环境配置，避免密码泄露
+config/config.prod.yaml
+# 如果开发配置也有个人密码，也可以忽略
+# config/config.dev.yaml
+
+# --- Docker ---
+# 如果你有 docker build 生成的临时文件

@@ -1,0 +1,38 @@
+mysql:
+  dsn: "lionchat_user:lionchat_password@tcp(db:3306)/lionchat_base?charset=utf8mb4&parseTime=True&loc=Local" # <-- 确保这里也使用了新用户
+  max_idle_conns: 10
+  max_open_conns: 100
+  conn_max_lifetime: 3600
+
+redis:
+  addr: "redis:6379" # <-- 确保这里也使用了服务名
+  password: ""
+  db: 0
+  pool_size: 100
+  min_idle_conns: 10
+
+jwt:
+  signing_key: "chat-lion-key" 
+  expires_time: 604800
+  refresh_token_secret: "go-basic-arch-key-refresh"
+  refresh_token_expires_time: 2419200 # 28天
+  buffer_time: 86400
+  issuer: "lionchat"
+
+server:
+  port: 9922
+  mode: "debug"
+  environment: "dev"  # <-- 添加这一行
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://127.0.0.1:3000"
+    
+log:
+  level: "debug"
+  format: "console"
+  output: "stdout"
+  file_path: "logs/chat.log"
+  max_size: 100
+  max_age: 30
+  max_backups: 10
+  compress: false

@@ -1,0 +1,71 @@
+# 干净的 docker-compose.yaml (无非法字符)
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: go-basic-arch-app
+    ports:
+      - "9922:9922"
+    volumes:
+      - ./config/config.prod.yaml:/app/config/config.prod.yaml:ro
+      - ./config/config.dev.yaml:/app/config/config.dev.yaml:ro
+      - ./logs/server:/app/logs/server
+    environment:
+      - APP_ENV=dev
+      - GIN_MODE=release
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:6.2-alpine
+    container_name: go-basic-arch-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db:
+    image: mysql:8.0
+    container_name: go-basic-arch-db
+    environment:
+      MYSQL_ROOT_PASSWORD: "0220059cyCY"
+      MYSQL_DATABASE: "lionchat_base"
+      MYSQL_USER: "lionchat_user"           # <-- 添加此行
+      MYSQL_PASSWORD: "lionchat_password"
+    ports:
+      - "3306:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u", "root", "-p0220059cyCY"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  redis-data:
+    driver: local
+  db-data:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge

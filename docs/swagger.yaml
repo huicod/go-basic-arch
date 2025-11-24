@@ -1,0 +1,341 @@
+basePath: /v1/api
+definitions:
+  dto.AdminLoginRequest:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  dto.AdminLoginResponse:
+    properties:
+      access_token:
+        type: string
+      code:
+        type: integer
+      msg:
+        type: string
+      refresh_token:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.GetUserInfoResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+      user_info:
+        $ref: '#/definitions/dto.UserInfo'
+    type: object
+  dto.LoginRequest:
+    properties:
+      account:
+        type: string
+      password:
+        type: string
+    required:
+    - account
+    - password
+    type: object
+  dto.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      code:
+        type: integer
+      msg:
+        type: string
+      refresh_token:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.RefreshTokenRequest:
+    properties:
+      refresh_token:
+        type: string
+    required:
+    - refresh_token
+    type: object
+  dto.RefreshTokenResponse:
+    properties:
+      access_token:
+        type: string
+      code:
+        type: integer
+      msg:
+        type: string
+      refresh_token:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.RegisterRequest:
+    properties:
+      email:
+        type: string
+      nickname:
+        type: string
+      password:
+        maxLength: 12
+        minLength: 6
+        type: string
+      username:
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
+  dto.RegisterResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.UpdateUserReq:
+    properties:
+      avatar:
+        type: string
+      nickname:
+        maxLength: 50
+        minLength: 1
+        type: string
+    type: object
+  dto.UpdateUserResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.UserInfo:
+    properties:
+      avatar:
+        type: string
+      email:
+        type: string
+      nickname:
+        type: string
+      username:
+        type: string
+      uuid:
+        type: string
+    type: object
+host: localhost:9922
+info:
+  contact:
+    email: support@lionchat.online
+    name: API Support
+    url: https://github.com/kapbl/LionChat
+  description: 这是 LionChat 基础框架的 API 文档.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: https://lionchat.online/
+  title: LionChat 基础框架 API
+  version: "1.0"
+paths:
+  /admin/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 管理员登录凭据
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AdminLoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 登录成功"  // <-- 已修正：增加了 RefreshToken=string
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.AdminLoginResponse'
+            - properties:
+                AccessToken:
+                  type: string
+                RefreshToken:
+                  type: string
+              type: object
+        "400":
+          description: 请求错误或登录失败
+          schema:
+            $ref: '#/definitions/dto.AdminLoginResponse'
+      summary: 管理员登录
+      tags:
+      - AdminModule
+  /profile/info:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 获取成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.GetUserInfoResponse'
+            - properties:
+                UserInfo:
+                  $ref: '#/definitions/dto.UserInfo'
+              type: object
+        "401":
+          description: Token无效
+          schema:
+            $ref: '#/definitions/dto.GetUserInfoResponse'
+        "500":
+          description: 内部错误
+          schema:
+            $ref: '#/definitions/dto.GetUserInfoResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 获取当前用户信息
+      tags:
+      - ProfileModule
+  /profile/update:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 要更新的用户信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateUserReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/dto.UpdateUserResponse'
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/dto.UpdateUserResponse'
+        "401":
+          description: Token无效
+          schema:
+            $ref: '#/definitions/dto.UpdateUserResponse'
+        "500":
+          description: 内部错误
+          schema:
+            $ref: '#/definitions/dto.UpdateUserResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 更新当前用户信息
+      tags:
+      - ProfileModule
+  /user/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 登录凭据
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 登录成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.LoginResponse'
+            - properties:
+                AccessToken:
+                  type: string
+                RefreshToken:
+                  type: string
+              type: object
+        "400":
+          description: 请求错误或登录失败
+          schema:
+            $ref: '#/definitions/dto.LoginResponse'
+      summary: 用户登录
+      tags:
+      - UserModule
+  /user/refresh:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 刷新令牌
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RefreshTokenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 刷新成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.RefreshTokenResponse'
+            - properties:
+                AccessToken:
+                  type: string
+              type: object
+        "400":
+          description: 请求错误
+          schema:
+            $ref: '#/definitions/dto.RefreshTokenResponse'
+        "401":
+          description: 刷新令牌无效或已过期
+          schema:
+            $ref: '#/definitions/dto.RefreshTokenResponse'
+      summary: 刷新 Access Token
+      tags:
+      - UserModule
+  /user/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 注册信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 注册成功
+          schema:
+            $ref: '#/definitions/dto.RegisterResponse'
+        "400":
+          description: 请求错误或注册失败
+          schema:
+            $ref: '#/definitions/dto.RegisterResponse'
+      summary: 用户注册
+      tags:
+      - UserModule
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
