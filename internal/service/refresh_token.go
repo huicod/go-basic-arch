@@ -14,15 +14,13 @@ import (
 )
 
 // RefreshToken 验证 Refresh Token 并颁发新的 Access Token 和 Refresh Token
-// --- 更新：返回 (string, string, *cerror.CodeError) ---
 func RefreshToken(req *dto.RefreshTokenRequest) (string, string, *cerror.CodeError) {
 	// 1. 解析 Refresh Token
 	claims, err := token.ParseRefreshToken(req.RefreshToken)
 	if err != nil {
-		var code int32
+		var code int
 		var msg string
 
-		// 检查是否为JWT验证错误
 		if ve, ok := err.(*jwt.ValidationError); ok {
 			if ve.Errors&(jwt.ValidationErrorExpired) != 0 {
 				code = coder.AUTH_REFRESH_TOKEN_EXPIRED
@@ -35,7 +33,7 @@ func RefreshToken(req *dto.RefreshTokenRequest) (string, string, *cerror.CodeErr
 			code = coder.AUTH_REFRESH_TOKEN_INVALID
 			msg = err.Error()
 		}
-		return "", "", cerror.NewCodeError(code, msg)
+		return "", "", cerror.NewCodeError(int32(code), msg)
 	}
 
 	// 2. 检查 UserUUID 是否存在
@@ -43,12 +41,11 @@ func RefreshToken(req *dto.RefreshTokenRequest) (string, string, *cerror.CodeErr
 		return "", "", cerror.NewCodeError(coder.AUTH_REFRESH_TOKEN_INVALID, "令牌中缺少用户信息")
 	}
 
-	// 3. 从数据库中查找用户，确保用户仍然有效
+	// 3. 从数据库中查找用户
 	currentUser := model.Users{}
 	dbErr := dao.DB.Table(currentUser.GetTable()).Where("uuid = ?", claims.UserUUID).First(&currentUser).Error
 
 	if errors.Is(dbErr, gorm.ErrRecordNotFound) {
-		// 即使用户在令牌签发时有效，但现在已被删除
 		return "", "", cerror.NewCodeError(coder.USER_NOT_FOUND, coder.GetErrorMessage(coder.USER_NOT_FOUND))
 	}
 	if dbErr != nil {
@@ -60,14 +57,14 @@ func RefreshToken(req *dto.RefreshTokenRequest) (string, string, *cerror.CodeErr
 		return "", "", cerror.NewCodeError(coder.AUTH_ACCOUNT_DISABLED, coder.GetErrorMessage(coder.AUTH_ACCOUNT_DISABLED))
 	}
 
-	// 5. 颁发新的 Access Token
-	newAccessToken, err := token.GenerateAccessToken(&currentUser)
+	// 5. 颁发新的 Access Token (指定角色为 "user")
+	newAccessToken, err := token.GenerateAccessToken(int(currentUser.Id), currentUser.Uuid, currentUser.Username, "user")
 	if err != nil {
 		return "", "", cerror.NewCodeError(coder.AUTH_TOKEN_GENERATE_FAILED, err.Error())
 	}
 
-	// --- 6. (新增) 颁发新的 Refresh Token (轮换) ---
-	newRefreshToken, err := token.GenerateRefreshToken(&currentUser)
+	// 6. 颁发新的 Refresh Token (指定角色为 "user")
+	newRefreshToken, err := token.GenerateRefreshToken(currentUser.Uuid, "user")
 	if err != nil {
 		return "", "", cerror.NewCodeError(coder.AUTH_TOKEN_GENERATE_FAILED, "生成刷新令牌失败: "+err.Error())
 	}

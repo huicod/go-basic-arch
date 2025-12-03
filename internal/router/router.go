@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -19,7 +20,6 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger"
 
 	"reflect"
-	"strings"
 
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
@@ -32,19 +32,19 @@ var AppRouterGroups map[string]*gin.RouterGroup = map[string]*gin.RouterGroup{}
 var server *http.Server
 
 func InitWebEngine(c *config.Config) {
-	gin.SetMode(gin.ReleaseMode)
+	// 设置 Gin 模式
+	if c.Server.Mode == "debug" {
+		gin.SetMode(gin.DebugMode)
+	} else {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
 	gin.DefaultWriter = io.Discard
 	gin.DefaultErrorWriter = io.Discard
 
-	if c.Server.Mode == "debug" {
-		gin.SetMode(gin.DebugMode)
-	}
-
 	webEngine = gin.New()
 
-	// Validator 验证器
 	if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
-		// 注册一个自定义函数，让 validator 在返回错误时使用 json 标签作为字段名
 		v.RegisterTagNameFunc(func(fld reflect.StructField) string {
 			name := strings.SplitN(fld.Tag.Get("json"), ",", 2)[0]
 			if name == "-" {
@@ -53,12 +53,13 @@ func InitWebEngine(c *config.Config) {
 			return name
 		})
 	}
-
+	// --- [关键修改] 中间件注册顺序很重要 ---
+	// 1. RequestID 最先执行，确保后续日志都有 ID
 	webEngine.Use(middlewares.RequestID())
-
-	if c.Server.Mode == "debug" {
-		webEngine.Use(gin.Recovery())
-	}
+	// 2. Logger 记录请求详情
+	webEngine.Use(middlewares.ZapLogger())
+	// 3. Recovery 捕获 Panic，防止崩溃
+	webEngine.Use(middlewares.CustomRecovery())
 
 	InitCors(c)
 	InitRouterGroups()
@@ -87,7 +88,7 @@ func StopEngine() {
 	if server == nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second) // 5秒超时
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	if err := server.Shutdown(ctx); err != nil {
@@ -98,13 +99,10 @@ func StopEngine() {
 }
 
 func InitRouterGroups() {
-	// 公共路由组
 	AppRouterGroups["user"] = webEngine.Group("v1/api/user")
-	AppRouterGroups["admin-public"] = webEngine.Group("v1/api/admin") // 用于 Admin 登录
-
-	// 受保护的路由组
+	AppRouterGroups["admin-public"] = webEngine.Group("v1/api/admin")
 	AppRouterGroups["profile"] = webEngine.Group("v1/api/profile")
-	AppRouterGroups["admin-protected"] = webEngine.Group("v1/api/admin") // 用于 Admin 鉴权
+	AppRouterGroups["admin-protected"] = webEngine.Group("v1/api/admin")
 }
 
 func InitCors(c *config.Config) {
@@ -124,38 +122,31 @@ func InitCors(c *config.Config) {
 }
 
 func InitMiddleware() {
-	// 保护 Profile 路由 (需要 user 或 admin 角色)
-	AppRouterGroups["profile"].Use(middlewares.JwtMiddleware()).Use(middlewares.CasbinMiddleware())
+	// 保护 Profile 路由
+	// 只允许 "user" 角色访问 (管理员如果有自己的资料接口应另开)
+	AppRouterGroups["profile"].Use(middlewares.JwtMiddleware()).Use(middlewares.RoleRequired("user"))
 
-	// 保护 Admin 路由 (需要 admin 角色)
-	AppRouterGroups["admin-protected"].Use(middlewares.JwtMiddleware()).Use(middlewares.CasbinMiddleware())
+	// 保护 Admin 路由
+	// 允许 "admin" 或 "superadmin" 访问
+	AppRouterGroups["admin-protected"].Use(middlewares.JwtMiddleware()).Use(middlewares.RoleRequired("admin", "superadmin"))
 }
 
 func InitRouter() {
-	// *** 用户相关的路由 (公共)
 	AppRouterGroups["user"].POST("/login", api.Login)
 	AppRouterGroups["user"].POST("/register", api.Register)
 	AppRouterGroups["user"].POST("/refresh", api.RefreshToken)
 
-	// *** 个人资料相关的路由 (受 'user'/'admin' 保护)
 	AppRouterGroups["profile"].GET("/info", api.GetUserInfo)
 	AppRouterGroups["profile"].POST("/update", api.UpdateUserInfo)
 
-	// *** Admin 相关的路由
-	// 公共
 	AppRouterGroups["admin-public"].POST("/login", api.AdminLogin)
-
-	// 受保护 (示例)
-	// AppRouterGroups["admin-protected"].GET("/users", api.ListAllUsers)
 }
 
-// InitSwaggerRouter 初始化 Swagger 路由
 func InitSwaggerRouter() {
 	if webEngine == nil {
 		logger.Error("Gin引擎未初始化")
 		return
 	}
-	// 访问localhost:xxxx/swagger/index.html
 	logger.Info("注册Swagger路由 /swagger/*any")
 	webEngine.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 }

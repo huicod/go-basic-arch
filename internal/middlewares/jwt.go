@@ -37,7 +37,6 @@ func JwtMiddleware() gin.HandlerFunc {
 					code = coder.AUTH_TOKEN_INVALID
 					msg = "Token格式错误"
 				} else if ve.Errors&(jwt.ValidationErrorExpired|jwt.ValidationErrorNotValidYet) != 0 {
-					// 这是关键：返回 Access Token 过期
 					code = coder.AUTH_TOKEN_EXPIRED
 					msg = coder.GetErrorMessage(coder.AUTH_TOKEN_EXPIRED)
 				} else {
@@ -58,10 +57,11 @@ func JwtMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		// --- 解析成功，注入上下文 (原 JwtParse 的功能) ---
+		// --- 解析成功，注入上下文 ---
 		c.Set("userId", claims.UserID)
 		c.Set("userUuid", claims.UserUUID)
 		c.Set("username", claims.UserName)
+		c.Set("role", claims.Role) // <--- 关键：注入角色
 		c.Next()
 	}
 }

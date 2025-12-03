@@ -33,10 +33,7 @@ var ErrorMessage = map[int]string{
 	DB_QUERY_FAILED:  "数据库查询失败",
 	DB_INSERT_FAILED: "数据库插入失败",
 	DB_UPDATE_FAILED: "数据库更新失败",
-
-	// ========== 授权相关错误 (2300-2399) ==========
-	CASBIN_ROLE_ASSIGN_FAILED:  "角色分配失败",
-	CASBIN_POLICY_CHECK_FAILED: "权限检查失败",
+	DB_query_FAILED:  "数据库查询失败",
 }
 
 // GetErrorMessage 根据错误码获取错误消息

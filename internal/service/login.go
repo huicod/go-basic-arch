@@ -35,14 +35,14 @@ func Login(req *dto.LoginRequest) (string, string, *cerror.CodeError) {
 		return "", "", cerror.NewCodeError(coder.AUTH_ACCOUNT_DISABLED, coder.GetErrorMessage(coder.AUTH_ACCOUNT_DISABLED))
 	}
 
-	// 生成 Access Token
-	accessToken, err := token.GenerateAccessToken(&currentUser)
+	// 生成 Access Token (指定角色为 "user")
+	accessToken, err := token.GenerateAccessToken(int(currentUser.Id), currentUser.Uuid, currentUser.Username, "user")
 	if err != nil {
 		return "", "", cerror.NewCodeError(coder.AUTH_TOKEN_GENERATE_FAILED, err.Error())
 	}
 
-	// 生成 Refresh Token
-	refreshToken, err := token.GenerateRefreshToken(&currentUser)
+	// 生成 Refresh Token (指定角色为 "user")
+	refreshToken, err := token.GenerateRefreshToken(currentUser.Uuid, "user")
 	if err != nil {
 		return "", "", cerror.NewCodeError(coder.AUTH_TOKEN_GENERATE_FAILED, "生成刷新令牌失败: "+err.Error())
 	}

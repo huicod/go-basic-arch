@@ -78,12 +78,10 @@ func GetUserInfor(uuid string) (*dto.UserInfo, *cerror.CodeError) {
 
 // UpdateUserInfor 更新用户信息（不包括密码）
 func UpdateUserInfor(uuid string, req *dto.UpdateUserReq) *cerror.CodeError {
-	// 修复：手动实现延迟双删逻辑，因为 dao.UpdataUserWithDelayDoubleDelete 不存在
-
 	key := fmt.Sprintf("user:info:%s", uuid)
-	ctx := context.Background()
+	ctx := context.Background() // 注意：在异步中不要使用 gin 的 ctx
 
-	// 1. 第一次删除缓存
+	// 1. 第一次删除缓存 (同步)
 	if err := dao.RedisClient.Del(ctx, key).Err(); err != nil {
 		logger.Warn("删除Redis缓存失败 (第一次)", zap.String("key", key), zap.Error(err))
 	}
@@ -119,13 +117,23 @@ func UpdateUserInfor(uuid string, req *dto.UpdateUserReq) *cerror.CodeError {
 		return cerror.NewCodeError(coder.DB_UPDATE_FAILED, dbErr.Error())
 	}
 
-	// 3. 延迟
-	time.Sleep(500 * time.Millisecond)
+	// 3. 异步延迟双删 (关键修改)
+	// 使用 context.Background() 避免父 context 取消导致子任务失败
+	// 在高并发场景下，建议引入 ants 协程池来管理这些 goroutine，防止泄露
+	go func(k string) {
+		defer func() {
+			if err := recover(); err != nil {
+				logger.Error("异步延迟删除缓存 Panic", zap.Any("error", err))
+			}
+		}()
 
-	// 4. 第二次删除缓存
-	if err := dao.RedisClient.Del(ctx, key).Err(); err != nil {
-		logger.Warn("删除Redis缓存失败 (第二次)", zap.String("key", key), zap.Error(err))
-	}
+		time.Sleep(500 * time.Millisecond)
+
+		if err := dao.RedisClient.Del(context.Background(), k).Err(); err != nil {
+			logger.Warn("删除Redis缓存失败 (第二次)", zap.String("key", k), zap.Error(err))
+		}
+		logger.Debug("异步延迟删除缓存成功", zap.String("key", k))
+	}(key)
 
 	return nil
 }
