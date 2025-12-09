@@ -9,8 +9,10 @@ import (
 	"go-basic-arch/internal/dto"
 	"go-basic-arch/pkg/cerror"
 	"go-basic-arch/pkg/coder"
+	"go-basic-arch/pkg/gopool"
+	"go-basic-arch/pkg/hash"
 	"go-basic-arch/pkg/logger"
-	"time" // 修复：导入 time 包
+	"time"
 
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -107,7 +109,7 @@ func UpdateUserInfor(uuid string, req *dto.UpdateUserReq) *cerror.CodeError {
 		updateData["avatar"] = req.Avatar
 	}
 
-	if len(updateData) == 1 { // 只有update_at字段
+	if len(updateData) == 1 { // 只有updated_at字段
 		return cerror.NewCodeError(coder.INVALID_PARAMETER, "没有要更新的字段")
 	}
 
@@ -120,20 +122,87 @@ func UpdateUserInfor(uuid string, req *dto.UpdateUserReq) *cerror.CodeError {
 	// 3. 异步延迟双删 (关键修改)
 	// 使用 context.Background() 避免父 context 取消导致子任务失败
 	// 在高并发场景下，建议引入 ants 协程池来管理这些 goroutine，防止泄露
-	go func(k string) {
+	// Q: 原本的 go func 为什么要key string呢
+	// go func(k string) {
+	// 	defer func() {
+	// 		if err := recover(); err != nil {
+	// 			logger.Error("异步延迟删除缓存 Panic", zap.Any("error", err))
+	// 		}
+	// 	}()
+
+	// 	time.Sleep(500 * time.Millisecond)
+
+	// 	if err := dao.RedisClient.Del(context.Background(), k).Err(); err != nil {
+	// 		logger.Warn("删除Redis缓存失败 (第二次)", zap.String("key", k), zap.Error(err))
+	// 	}
+	// 	logger.Debug("异步延迟删除缓存成功", zap.String("key", k))
+	// }(key)
+	gopool.Submit(func() {
+		// 捕获可能发生的 panic，防止 crash (虽然 gopool 内部也应该有 recover，但双重保险更好)
 		defer func() {
 			if err := recover(); err != nil {
 				logger.Error("异步延迟删除缓存 Panic", zap.Any("error", err))
 			}
 		}()
 
+		// 延迟 500ms
 		time.Sleep(500 * time.Millisecond)
 
-		if err := dao.RedisClient.Del(context.Background(), k).Err(); err != nil {
-			logger.Warn("删除Redis缓存失败 (第二次)", zap.String("key", k), zap.Error(err))
+		// 第二次删除
+		if err := dao.RedisClient.Del(context.Background(), key).Err(); err != nil {
+			logger.Warn("删除Redis缓存失败 (第二次)", zap.String("key", key), zap.Error(err))
+		} else {
+			logger.Debug("异步延迟删除缓存成功", zap.String("key", key))
 		}
-		logger.Debug("异步延迟删除缓存成功", zap.String("key", k))
-	}(key)
+	})
 
 	return nil
+}
+
+// UpdatePassword修改密码
+func UpdatePassword(uuid string, req *dto.UpdatePasswordReq) *cerror.CodeError {
+	// 1.查询用户 （需要查询Password 字段）
+	user := model.Users{}
+	err := dao.DB.Table(user.GetTable()).Where("uuid = ?", uuid).First(&user).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return cerror.NewCodeError(coder.USER_NOT_FOUND, coder.GetErrorMessage(coder.USER_NOT_FOUND))
+		}
+		return cerror.NewCodeError(coder.DB_QUERY_FAILED, err.Error())
+	}
+
+	// 2.修改旧密码
+	if !hash.VerifyPassword(user.Password, req.OldPassword) {
+		return cerror.NewCodeError(coder.AUTH_PASSWORD_INCORRECT, coder.GetErrorMessage(coder.AUTH_PASSWORD_INCORRECT))
+	}
+
+	// 3.新密码
+	newHashedPassword, err := hash.HashPassword(req.NewPassword)
+	if err != nil {
+		return cerror.NewCodeError(coder.AUTH_PASSWORD_ENCRYPT_FAILED, err.Error())
+	}
+
+	//===== !!! ========
+	// 此处后面的redis和重新登录逻辑需要大改
+
+	// 4. 更新数据库
+	// 注意：密码修改后，通常建议让 Token 失效，或者仅仅是修改密码。
+	// 这里简单处理：修改密码 + 更新 update_at
+	// 这里留到以后进行修改，修改密码后必须要重新登录
+	updateData := map[string]interface{}{
+		"password":   newHashedPassword,
+		"updated_at": time.Now(),
+	}
+	err = dao.DB.Table(user.GetTable()).Where("uuid = ?", uuid).Updates(updateData).Error
+	if err != nil {
+		return cerror.NewCodeError(coder.DB_UPDATE_FAILED, err.Error())
+	}
+
+	// 5. 可选：清除缓存 (虽然缓存里通常不存密码，但为了保险起见可以清理一下 UserInfo 缓存)
+	// 因为我们之前的 UserInfo 缓存不包含密码，所以其实不删也行，但为了数据一致性习惯性删除
+	key := fmt.Sprintf("user:info:%s", uuid)
+	dao.RedisClient.Del(context.Background(), key)
+
+	return nil
+
 }

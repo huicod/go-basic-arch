@@ -55,7 +55,11 @@ type Config struct {
 		Format     string `mapstructure:"format" default:"console"` // 修复：添加 Format
 		Output     string `mapstructure:"output" default:"stdout"`  // 修复：添加 Output
 	} `mapstructure:"log"` // 确保 mapstructure 标签存在
-	// 修复：移除 Kafka 和 DeepSeek 结构体，它们不属于 go-basic-arch
+	Upload struct {
+		SavePath string `mapstructure:"save_path" default:"./static/uploads"`
+		MaxSize  int    `mapstructure:"max_size" default:"10"` // MB
+		Domain   string `mapstructure:"domain" default:"http://localhost:9922"`
+	} `mapstructure:"upload"`
 }
 
 var (

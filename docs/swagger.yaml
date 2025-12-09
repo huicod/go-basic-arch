@@ -1,10 +1,118 @@
 basePath: /v1/api
 definitions:
+  dto.AddCollectionRequest:
+    properties:
+      song_id:
+        description: 当 type=0 时必填
+        type: integer
+      song_list_id:
+        description: 当 type=1 时必填
+        type: integer
+      type:
+        description: 0:歌曲, 1:歌单
+        enum:
+        - 0
+        - 1
+        type: integer
+    type: object
+  dto.AddCommentRequest:
+    properties:
+      content:
+        description: 内容
+        type: string
+      parent_id:
+        description: 父评论ID
+        type: integer
+      reply_user_id:
+        description: 被回复人ID
+        type: integer
+      song_id:
+        description: 歌曲ID
+        type: integer
+      song_list_id:
+        description: 歌单ID
+        type: integer
+      type:
+        description: 0:歌曲, 1:歌单
+        enum:
+        - 0
+        - 1
+        type: integer
+    required:
+    - content
+    type: object
+  dto.AddListSongRequest:
+    properties:
+      songId:
+        type: integer
+      songListId:
+        type: integer
+    required:
+    - songId
+    - songListId
+    type: object
+  dto.AddSingerRequest:
+    properties:
+      birth:
+        description: 字符串转时间
+        type: string
+      introduction:
+        type: string
+      location:
+        type: string
+      name:
+        description: binding:"required" 表示必填
+        type: string
+      pic:
+        description: 可选，如果是URL格式最好
+        type: string
+      sex:
+        description: 限制 0-3
+        maximum: 3
+        minimum: 0
+        type: integer
+    required:
+    - name
+    type: object
+  dto.AddSingerResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.AddSongListRequest:
+    properties:
+      introduction:
+        type: string
+      pic:
+        description: 图片路径
+        type: string
+      style:
+        type: string
+      title:
+        type: string
+    required:
+    - title
+    type: object
+  dto.AddSongResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+    type: object
   dto.AdminLoginRequest:
     properties:
       password:
+        example: "123"
         type: string
       username:
+        example: admin
         type: string
     required:
     - password
@@ -23,6 +131,144 @@ definitions:
       request_id:
         type: string
     type: object
+  dto.BaseResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.CollectionListResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        description: '[]SongDetailInfo 或 []SongSheetInfo'
+      msg:
+        type: string
+      request_id:
+        type: string
+      total:
+        type: integer
+    type: object
+  dto.CollectionStatusResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+      status:
+        description: 'true: 已收藏, false: 未收藏'
+        type: boolean
+    type: object
+  dto.CommentInfo:
+    properties:
+      children:
+        items:
+          $ref: '#/definitions/dto.CommentInfo'
+        type: array
+      content:
+        type: string
+      create_at:
+        type: string
+      id:
+        type: integer
+      is_owner:
+        type: boolean
+      reply_user:
+        $ref: '#/definitions/dto.CommentUserInfo'
+      up:
+        type: integer
+      user_info:
+        $ref: '#/definitions/dto.CommentUserInfo'
+    type: object
+  dto.CommentListResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        items:
+          $ref: '#/definitions/dto.CommentInfo'
+        type: array
+      msg:
+        type: string
+      request_id:
+        type: string
+      total:
+        type: integer
+    type: object
+  dto.CommentUserInfo:
+    properties:
+      avatar:
+        type: string
+      id:
+        type: integer
+      nickname:
+        type: string
+    type: object
+  dto.DeleteSingerRequest:
+    properties:
+      id:
+        type: integer
+    required:
+    - id
+    type: object
+  dto.FollowItem:
+    properties:
+      avatar:
+        type: string
+      id:
+        type: integer
+      introduction:
+        type: string
+      name:
+        type: string
+      type:
+        type: integer
+    type: object
+  dto.FollowListResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        items:
+          $ref: '#/definitions/dto.FollowItem'
+        type: array
+      msg:
+        type: string
+      request_id:
+        type: string
+      total:
+        type: integer
+    type: object
+  dto.FollowRequest:
+    properties:
+      id:
+        type: integer
+      type:
+        description: 修复：添加 form 标签以支持 ShouldBindQuery
+        enum:
+        - 0
+        - 1
+        type: integer
+    required:
+    - id
+    type: object
+  dto.FollowStatusResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+      status:
+        type: boolean
+    type: object
   dto.GetUserInfoResponse:
     properties:
       code:
@@ -33,6 +279,29 @@ definitions:
         type: string
       user_info:
         $ref: '#/definitions/dto.UserInfo'
+    type: object
+  dto.LikeCommentRequest:
+    properties:
+      id:
+        type: integer
+    required:
+    - id
+    type: object
+  dto.ListSongDetailResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        description: 复用 song.go 中的详情结构
+        items:
+          $ref: '#/definitions/dto.SongDetailInfo'
+        type: array
+      msg:
+        type: string
+      request_id:
+        type: string
+      total:
+        type: integer
     type: object
   dto.LoginRequest:
     properties:
@@ -103,6 +372,229 @@ definitions:
       request_id:
         type: string
     type: object
+  dto.SingerInfo:
+    properties:
+      birth:
+        description: 返回格式化后的日期字符串
+        type: string
+      id:
+        type: integer
+      introduction:
+        type: string
+      location:
+        type: string
+      name:
+        type: string
+      pic:
+        type: string
+      sex:
+        type: integer
+    type: object
+  dto.SingerListResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        items:
+          $ref: '#/definitions/dto.SingerInfo'
+        type: array
+      msg:
+        type: string
+      request_id:
+        type: string
+      total:
+        type: integer
+    type: object
+  dto.SongDetailInfo:
+    properties:
+      collect_count:
+        type: integer
+      comment_count:
+        type: integer
+      create_at:
+        type: string
+      id:
+        type: integer
+      introduction:
+        type: string
+      lyric:
+        type: string
+      name:
+        type: string
+      pic:
+        type: string
+      play_count:
+        description: 统计数据 (来自 SongStat)
+        type: integer
+      share_count:
+        type: integer
+      singer_id:
+        type: integer
+      url:
+        type: string
+    type: object
+  dto.SongDetailResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/dto.SongDetailInfo'
+      msg:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.SongListResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        items:
+          $ref: '#/definitions/dto.SongDetailInfo'
+        type: array
+      msg:
+        type: string
+      request_id:
+        type: string
+      total:
+        type: integer
+    type: object
+  dto.SongSheetInfo:
+    properties:
+      create_at:
+        description: 这里的字段类型要和 Model 保持一致
+        type: string
+      id:
+        type: integer
+      introduction:
+        type: string
+      pic:
+        type: string
+      style:
+        type: string
+      title:
+        type: string
+    type: object
+  dto.SongSheetListResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        items:
+          $ref: '#/definitions/dto.SongSheetInfo'
+        type: array
+      msg:
+        type: string
+      request_id:
+        type: string
+      total:
+        type: integer
+    type: object
+  dto.SongStatInfo:
+    properties:
+      collect_count:
+        type: integer
+      comment_count:
+        type: integer
+      play_count:
+        type: integer
+      share_count:
+        type: integer
+    type: object
+  dto.SongStatResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        $ref: '#/definitions/dto.SongStatInfo'
+      msg:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.UpdatePasswordReq:
+    properties:
+      new_password:
+        maxLength: 20
+        minLength: 6
+        type: string
+      old_password:
+        maxLength: 20
+        minLength: 6
+        type: string
+    required:
+    - new_password
+    - old_password
+    type: object
+  dto.UpdateSingerRequest:
+    properties:
+      birth:
+        type: string
+      id:
+        type: integer
+      introduction:
+        type: string
+      location:
+        type: string
+      name:
+        type: string
+      sex:
+        maximum: 3
+        minimum: 0
+        type: integer
+    required:
+    - id
+    type: object
+  dto.UpdateSongListPicResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+      url:
+        type: string
+    type: object
+  dto.UpdateSongListRequest:
+    properties:
+      id:
+        type: integer
+      introduction:
+        type: string
+      style:
+        type: string
+      title:
+        type: string
+    required:
+    - id
+    type: object
+  dto.UpdateSongRequest:
+    properties:
+      id:
+        type: integer
+      introduction:
+        type: string
+      lyric:
+        description: 支持直接更新文本歌词
+        type: string
+      name:
+        type: string
+    required:
+    - id
+    type: object
+  dto.UpdateSongUrlResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+      url:
+        description: 返回新的文件路径
+        type: string
+    type: object
   dto.UpdateUserReq:
     properties:
       avatar:
@@ -114,6 +606,17 @@ definitions:
     type: object
   dto.UpdateUserResponse:
     properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+    type: object
+  dto.UploadAvatarResponse:
+    properties:
+      avatar_url:
+        type: string
       code:
         type: integer
       msg:
@@ -133,6 +636,32 @@ definitions:
         type: string
       uuid:
         type: string
+    type: object
+  dto.UserSupportRequest:
+    properties:
+      comment_id:
+        type: integer
+    required:
+    - comment_id
+    type: object
+  dto.UserSupportTestRequest:
+    properties:
+      comment_id:
+        type: integer
+    required:
+    - comment_id
+    type: object
+  dto.UserSupportTestResponse:
+    properties:
+      code:
+        type: integer
+      msg:
+        type: string
+      request_id:
+        type: string
+      status:
+        description: 'true: 已点赞, false: 未点赞'
+        type: boolean
     type: object
 host: localhost:9922
 info:
@@ -180,6 +709,439 @@ paths:
       summary: 管理员登录
       tags:
       - AdminModule
+  /collection/add:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 收藏信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AddCollectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 收藏成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 添加收藏 (歌曲或歌单)
+      tags:
+      - CollectionModule
+  /collection/delete:
+    delete:
+      parameters:
+      - description: 类型(0歌曲1歌单)
+        in: query
+        name: type
+        required: true
+        type: integer
+      - description: 歌曲ID
+        in: query
+        name: song_id
+        type: integer
+      - description: 歌单ID
+        in: query
+        name: song_list_id
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 取消收藏
+      tags:
+      - CollectionModule
+  /collection/detail:
+    get:
+      parameters:
+      - description: 用户ID
+        in: query
+        name: user_id
+        required: true
+        type: integer
+      - description: 类型(0歌曲1歌单)
+        in: query
+        name: type
+        required: true
+        type: integer
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.CollectionListResponse'
+      summary: 获取用户的收藏列表
+      tags:
+      - CollectionModule
+  /collection/status:
+    get:
+      parameters:
+      - description: 类型(0歌曲1歌单)
+        in: query
+        name: type
+        required: true
+        type: integer
+      - description: 歌曲ID
+        in: query
+        name: song_id
+        type: integer
+      - description: 歌单ID
+        in: query
+        name: song_list_id
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.CollectionStatusResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 查询是否已收藏
+      tags:
+      - CollectionModule
+  /comment/add:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 评论内容
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AddCommentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 评论成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 提交评论 (支持二级回复)
+      tags:
+      - CommentModule
+  /comment/delete:
+    delete:
+      parameters:
+      - description: 评论ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 删除评论
+      tags:
+      - CommentModule
+  /comment/like:
+    post:
+      parameters:
+      - description: 评论ID
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LikeCommentRequest'
+      responses:
+        "200":
+          description: 点赞成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 评论点赞
+      tags:
+      - CommentModule
+  /comment/song/detail:
+    get:
+      parameters:
+      - description: 歌曲ID
+        in: query
+        name: songId
+        required: true
+        type: integer
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.CommentListResponse'
+      summary: 获取歌曲评论列表
+      tags:
+      - CommentModule
+  /comment/songList/detail:
+    get:
+      parameters:
+      - description: 歌单ID
+        in: query
+        name: songListId
+        required: true
+        type: integer
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.CommentListResponse'
+      summary: 获取歌单评论列表
+      tags:
+      - CommentModule
+  /download/{fileName}:
+    get:
+      parameters:
+      - description: 文件名
+        in: path
+        name: fileName
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: 参数错误
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+        "404":
+          description: 文件未找到
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      summary: 通用文件下载
+      tags:
+      - ResourceModule
+  /follow/add:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 关注信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FollowRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 关注成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 关注用户或歌手
+      tags:
+      - SocialModule
+  /follow/delete:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 取消关注信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FollowRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 取消成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 取消关注
+      tags:
+      - SocialModule
+  /follow/fans:
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.FollowListResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 获取我的粉丝列表
+      tags:
+      - SocialModule
+  /follow/list:
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      - description: 筛选类型(0用户/1歌手)
+        in: query
+        name: type
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.FollowListResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 获取我的关注列表
+      tags:
+      - SocialModule
+  /follow/status:
+    get:
+      parameters:
+      - description: 目标ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      - description: 类型(0用户/1歌手)
+        in: query
+        name: type
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.FollowStatusResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 查询关注状态
+      tags:
+      - SocialModule
+  /img/avatorImages/{fileName}:
+    get:
+      parameters:
+      - description: 文件名
+        in: path
+        name: fileName
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      summary: 获取用户头像
+      tags:
+      - ResourceModule
+  /listSong/add:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 关联信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AddListSongRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 添加成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 给歌单添加歌曲 (管理员)
+      tags:
+      - ListSongModule
+  /listSong/delete:
+    delete:
+      parameters:
+      - description: 歌曲ID
+        in: query
+        name: songId
+        required: true
+        type: integer
+      - description: 歌单ID
+        in: query
+        name: songListId
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 删除歌单里的歌曲 (管理员)
+      tags:
+      - ListSongModule
+  /listSong/detail:
+    get:
+      parameters:
+      - description: 歌单ID
+        in: query
+        name: songListId
+        required: true
+        type: integer
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ListSongDetailResponse'
+      summary: 获取指定歌单ID的歌曲列表
+      tags:
+      - ListSongModule
   /profile/info:
     get:
       produces:
@@ -242,6 +1204,600 @@ paths:
       summary: 更新当前用户信息
       tags:
       - ProfileModule
+  /singer:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      - description: 歌手名(模糊查询)
+        in: query
+        name: name
+        type: string
+      - description: 性别(0女1男2组合3不明)
+        in: query
+        name: sex
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 获取成功
+          schema:
+            $ref: '#/definitions/dto.SingerListResponse'
+      summary: 获取歌手列表 (支持分页、按名字搜索、按性别筛选)
+      tags:
+      - SingerModule
+  /singer/add:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 歌手信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AddSingerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 添加成功
+          schema:
+            $ref: '#/definitions/dto.AddSingerResponse'
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/dto.AddSingerResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 添加一位新歌手
+      tags:
+      - SingerModule
+  /singer/avatar/update:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: 歌手ID
+        in: formData
+        name: id
+        required: true
+        type: integer
+      - description: 头像文件
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 上传成功
+          schema:
+            $ref: '#/definitions/dto.UploadAvatarResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 更新歌手头像
+      tags:
+      - SingerModule
+  /singer/delete:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: 歌手ID
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DeleteSingerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 删除成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 删除歌手
+      tags:
+      - SingerModule
+  /singer/name/detail:
+    get:
+      parameters:
+      - description: 歌手名
+        in: query
+        name: name
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SingerListResponse'
+      summary: 根据歌手名模糊查询
+      tags:
+      - SingerModule
+  /singer/sex/detail:
+    get:
+      parameters:
+      - description: 性别(0女1男2组合3不明)
+        in: query
+        name: sex
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SingerListResponse'
+      summary: 根据性别查找歌手
+      tags:
+      - SingerModule
+  /singer/update:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 歌手更新信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateSingerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 更新歌手信息
+      tags:
+      - SingerModule
+  /song:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 歌名
+        in: query
+        name: name
+        type: string
+      - description: 歌手ID
+        in: query
+        name: singer_id
+        type: integer
+      - description: 歌手名(模糊)
+        in: query
+        name: singer_name
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SongListResponse'
+      summary: 获取歌曲列表
+      tags:
+      - SongModule
+  /song/add:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: 歌手ID
+        in: formData
+        name: singer_id
+        required: true
+        type: integer
+      - description: 歌名
+        in: formData
+        name: name
+        required: true
+        type: string
+      - description: 简介
+        in: formData
+        name: introduction
+        type: string
+      - description: 歌曲文件(mp3/flac)
+        in: formData
+        name: file
+        required: true
+        type: file
+      - description: 封面图片
+        in: formData
+        name: pic
+        type: file
+      - description: 歌词文件
+        in: formData
+        name: lrc
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 添加成功
+          schema:
+            $ref: '#/definitions/dto.AddSongResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 添加歌曲 (同时上传文件)
+      tags:
+      - SongModule
+  /song/delete:
+    delete:
+      parameters:
+      - description: 歌曲ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 删除歌曲
+      tags:
+      - SongModule
+  /song/detail:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - description: 歌曲ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SongDetailResponse'
+      summary: 获取指定歌曲ID的信息 (包含统计)
+      tags:
+      - SongModule
+  /song/img/update:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: 歌曲ID
+        in: formData
+        name: id
+        required: true
+        type: integer
+      - description: 图片文件
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/dto.UpdateSongUrlResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 更新歌曲图片
+      tags:
+      - SongModule
+  /song/lrc/update:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: 歌曲ID
+        in: formData
+        name: id
+        required: true
+        type: integer
+      - description: 歌词文件
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/dto.UpdateSongUrlResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 更新歌词文件 (.lrc)
+      tags:
+      - SongModule
+  /song/singer/detail:
+    get:
+      parameters:
+      - description: 歌手ID
+        in: query
+        name: singer_id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SongListResponse'
+      summary: 获取指定歌手ID的歌曲列表
+      tags:
+      - SongModule
+  /song/singerName/detail:
+    get:
+      parameters:
+      - description: 歌手名
+        in: query
+        name: name
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SongListResponse'
+      summary: 根据歌手名模糊查询歌曲
+      tags:
+      - SongModule
+  /song/stat:
+    get:
+      parameters:
+      - description: 歌曲ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SongStatResponse'
+      summary: 获取歌曲实时统计数据(播放/收藏等)
+      tags:
+      - SongModule
+  /song/update:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 更新信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateSongRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 更新歌曲基本信息 (不包含文件)
+      tags:
+      - SongModule
+  /song/url/update:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: 歌曲ID
+        in: formData
+        name: id
+        required: true
+        type: integer
+      - description: 音频文件
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/dto.UpdateSongUrlResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 更新歌曲音频文件
+      tags:
+      - SongModule
+  /songList:
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SongSheetListResponse'
+      summary: 获取所有歌单
+      tags:
+      - SongListModule
+  /songList/add:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 歌单信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AddSongListRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 添加成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 添加歌单 (管理员)
+      tags:
+      - SongListModule
+  /songList/delete:
+    delete:
+      parameters:
+      - description: 歌单ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 删除歌单 (管理员)
+      tags:
+      - SongListModule
+  /songList/img/update:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: 歌单ID
+        in: formData
+        name: id
+        required: true
+        type: integer
+      - description: 图片文件
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.UpdateSongListPicResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 更新歌单图片 (管理员)
+      tags:
+      - SongListModule
+  /songList/likeTitle/detail:
+    get:
+      parameters:
+      - description: 标题关键字
+        in: query
+        name: title
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SongSheetListResponse'
+      summary: 根据歌单标题模糊查询
+      tags:
+      - SongListModule
+  /songList/style/detail:
+    get:
+      parameters:
+      - description: 风格关键字
+        in: query
+        name: style
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SongSheetListResponse'
+      summary: 根据歌单风格模糊查询
+      tags:
+      - SongListModule
+  /songList/update:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 更新信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateSongListRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 更新歌单信息 (管理员)
+      tags:
+      - SongListModule
+  /user/avatar/update:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: 头像文件
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 上传成功
+          schema:
+            $ref: '#/definitions/dto.UploadAvatarResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 上传用户头像
+      tags:
+      - UserModule
   /user/login:
     post:
       consumes:
@@ -333,6 +1889,166 @@ paths:
       summary: 用户注册
       tags:
       - UserModule
+  /user/updatePassword:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 密码信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdatePasswordReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 修改成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 修改用户密码
+      tags:
+      - UserModule
+  /user01/{fileName}:
+    get:
+      parameters:
+      - description: 文件名
+        in: path
+        name: fileName
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      summary: 获取歌曲文件
+      tags:
+      - ResourceModule
+  /user01/singer/img/{fileName}:
+    get:
+      parameters:
+      - description: 文件名
+        in: path
+        name: fileName
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      summary: 获取歌手图片
+      tags:
+      - ResourceModule
+  /user01/singer/song/{fileName}:
+    get:
+      parameters:
+      - description: 文件名
+        in: path
+        name: fileName
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      summary: 获取歌曲封面图片
+      tags:
+      - ResourceModule
+  /user01/songlist/{fileName}:
+    get:
+      parameters:
+      - description: 文件名
+        in: path
+        name: fileName
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      summary: 获取歌单图片
+      tags:
+      - ResourceModule
+  /userSupport/delete:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 取消点赞信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UserSupportRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 取消成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 取消点赞评论
+      tags:
+      - UserSupportModule
+  /userSupport/insert:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 点赞信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UserSupportRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 点赞成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 点赞评论
+      tags:
+      - UserSupportModule
+  /userSupport/test:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 查询信息
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UserSupportTestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.UserSupportTestResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 查询用户是否已点赞某评论
+      tags:
+      - UserSupportModule
 securityDefinitions:
   ApiKeyAuth:
     in: header

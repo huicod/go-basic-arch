@@ -24,6 +24,8 @@ logs/
 !logs/.keep
 *.log
 
+.static/
+
 # --- 敏感配置 (安全!) ---
 # 忽略生产环境配置，避免密码泄露
 config/config.prod.yaml

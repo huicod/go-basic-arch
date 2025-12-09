@@ -36,3 +36,8 @@ log:
   max_age: 30
   max_backups: 10
   compress: false
+
+upload:
+  save_path: "./static/uploads" # 文件保存的本地根目录
+  max_size: 100                 # 最大 100MB
+  domain: "http://localhost:9922" # 资源访问域名

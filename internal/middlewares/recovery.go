@@ -51,7 +51,7 @@ func CustomRecovery() gin.HandlerFunc {
 
 				// 返回标准 JSON 错误
 				c.JSON(http.StatusInternalServerError, dto.BaseResponse{
-					Code:      coder.DB_query_FAILED, // 或者定义一个 SERVER_PANIC 错误码
+					Code:      coder.SERVER_PANIC, // 或者定义一个 SERVER_PANIC 错误码
 					Msg:       "服务器内部错误，请联系管理员",
 					RequestID: c.GetString("request_id"),
 				})
