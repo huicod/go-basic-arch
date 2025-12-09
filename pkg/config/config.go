@@ -60,6 +60,12 @@ type Config struct {
 		MaxSize  int    `mapstructure:"max_size" default:"10"` // MB
 		Domain   string `mapstructure:"domain" default:"http://localhost:9922"`
 	} `mapstructure:"upload"`
+	Kafka struct {
+		Addr             []string `mapstructure:"addr"`
+		TopicPlayHistory string   `mapstructure:"topic_play_history"`
+		ConsumerGroup    string   `mapstructure:"consumer_group"`
+		MaxRetries       int      `mapstructure:"max_retries" default:"3"`
+	} `mapstructure:"kafka"`
 }
 
 var (

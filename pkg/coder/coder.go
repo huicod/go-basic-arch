@@ -92,4 +92,9 @@ const (
 	FOLLOW_SELF_FORBIDDEN   = 2102 // 不能关注自己
 	FOLLOW_TARGET_NOT_FOUND = 2103 // 关注的目标不存在
 
+	// ========== 历史记录/Kafka 相关 (2200-2299) ==========
+	HISTORY_ADD_FAILED = 2200 // 添加历史记录失败
+	KAFKA_SEND_FAILED  = 2201 // 消息投递失败
+	KAFKA_INIT_FAILED  = 2202 // Kafka初始化失败
+
 )

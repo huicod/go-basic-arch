@@ -5,15 +5,17 @@ import (
 )
 
 // PlayHistory 播放历史表
-// 用途：用户个人的“最近播放”，以及社交功能的“好友在听”
+// 核心设计：UserId + SongId 为联合唯一索引，用于记录"最后一次播放时间"
 type PlayHistory struct {
-	Id         uint64 `gorm:"primary_key;AUTO_INCREMENT;comment:'id'"`
-	UserId     uint   `gorm:"not null;index:idx_user_id;comment:'用户id'"` // 核心索引：查某人的历史
-	SongId     uint   `gorm:"not null;comment:'歌曲id'"`
-	SongListId *uint  `gorm:"comment:'所属歌单id'"` // 可选：记录从哪个歌单点的播放
+	Id       uint64    `gorm:"primary_key;AUTO_INCREMENT;comment:'id'"`
+	UserId   uint      `gorm:"not null;uniqueIndex:idx_user_song;comment:'用户id'"` // 联合唯一
+	SongId   uint      `gorm:"not null;uniqueIndex:idx_user_song;comment:'歌曲id'"` // 联合唯一
+	PlayTime time.Time `gorm:"index;comment:'最后播放时间'"`                            // 普通索引，用于按时间排序
+	Count    int       `gorm:"default:1;comment:'累计播放次数'"`                        // 扩展字段：统计听了多少次
 
-	// 基础字段
-	CreateAt time.Time `gorm:"column:created_at;index:idx_created_at"` // 核心索引：按时间倒序展示
+	// 基础字段 (CreateAt 用于记录第一次听的时间, UpdateAt 记录最后一次)
+	CreateAt time.Time `gorm:"column:created_at"`
+	UpdateAt time.Time `gorm:"column:updated_at"`
 }
 
 func (PlayHistory) GetTable() string {

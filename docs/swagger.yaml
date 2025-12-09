@@ -41,6 +41,22 @@ definitions:
     required:
     - content
     type: object
+  dto.AddHistoryRequest:
+    properties:
+      duration:
+        description: 歌曲总时长(秒)
+        type: integer
+      platform:
+        description: 来源平台 (web, mobile)
+        type: string
+      progress:
+        description: 播放进度(秒)，用于防抖判断 (如 <30s 不记录)
+        type: integer
+      song_id:
+        type: integer
+    required:
+    - song_id
+    type: object
   dto.AddListSongRequest:
     properties:
       songId:
@@ -269,6 +285,19 @@ definitions:
       status:
         type: boolean
     type: object
+  dto.GetHistoryResponse:
+    properties:
+      code:
+        type: integer
+      data:
+        items:
+          $ref: '#/definitions/dto.HistoryItem'
+        type: array
+      msg:
+        type: string
+      request_id:
+        type: string
+    type: object
   dto.GetUserInfoResponse:
     properties:
       code:
@@ -279,6 +308,37 @@ definitions:
         type: string
       user_info:
         $ref: '#/definitions/dto.UserInfo'
+    type: object
+  dto.HistoryItem:
+    properties:
+      collect_count:
+        type: integer
+      comment_count:
+        type: integer
+      create_at:
+        type: string
+      id:
+        type: integer
+      introduction:
+        type: string
+      lyric:
+        type: string
+      name:
+        type: string
+      pic:
+        type: string
+      play_count:
+        description: 统计数据 (来自 SongStat)
+        type: integer
+      play_time_str:
+        description: 格式化后的时间
+        type: string
+      share_count:
+        type: integer
+      singer_id:
+        type: integer
+      url:
+        type: string
     type: object
   dto.LikeCommentRequest:
     properties:
@@ -1056,6 +1116,54 @@ paths:
       summary: 查询关注状态
       tags:
       - SocialModule
+  /history/add:
+    post:
+      consumes:
+      - application/json
+      description: 将播放行为推送到 Kafka 队列，异步处理落库。需校验进度是否有效。
+      parameters:
+      - description: 播放数据
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AddHistoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 上报成功
+          schema:
+            $ref: '#/definitions/dto.BaseResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 上报播放记录 (异步)
+      tags:
+      - HistoryModule
+  /history/recent:
+    get:
+      description: 优先查询 Redis 热数据，支持降级查询 MySQL
+      parameters:
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 页数
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.GetHistoryResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: 获取最近播放记录
+      tags:
+      - HistoryModule
   /img/avatorImages/{fileName}:
     get:
       parameters:

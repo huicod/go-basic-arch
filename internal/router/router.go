@@ -112,6 +112,7 @@ func InitRouterGroups() {
 	AppRouterGroups["comment"] = webEngine.Group("v1/api/comment")
 	AppRouterGroups["userSupport"] = webEngine.Group("v1/api/userSupport")
 	AppRouterGroups["follow"] = webEngine.Group("v1/api/follow")
+	AppRouterGroups["history"] = webEngine.Group("v1/api/history")
 }
 
 func InitCors(c *config.Config) {
@@ -143,7 +144,7 @@ func InitMiddleware() {
 	AppRouterGroups["songList"].Use(middlewares.JwtMiddleware()).Use(middlewares.RoleRequired("admin", "superadmin"))
 	AppRouterGroups["listSong"].Use(middlewares.JwtMiddleware()).Use(middlewares.RoleRequired("admin", "superadmin"))
 	AppRouterGroups["collection"].Use(middlewares.JwtMiddleware()).Use(middlewares.RoleRequired("user", "admin", "superadmin"))
-
+	AppRouterGroups["history"].Use(middlewares.JwtMiddleware()).Use(middlewares.RoleRequired("user", "admin", "superadmin"))
 }
 
 func InitRouter() {
@@ -299,6 +300,13 @@ func InitRouter() {
 		followGroup.GET("/status", api.GetFollowStatus) // 查询状态
 		followGroup.GET("/list", api.GetMyFollows)      // 我的关注
 		followGroup.GET("/fans", api.GetMyFans)         // 我的粉丝
+	}
+
+	// --- 历史记录模块 ---
+	historyGroup := AppRouterGroups["history"]
+	{
+		historyGroup.POST("/add", api.AddHistory)
+		historyGroup.GET("/recent", api.GetRecentHistory)
 	}
 }
 

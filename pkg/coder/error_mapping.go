@@ -92,6 +92,11 @@ var ErrorMessage = map[int]string{
 	FILE_SAVE_FAILED:      "文件保存至服务器失败",
 	FILE_TOO_LARGE:        "文件大小超出限制",
 	FILE_TYPE_NOT_SUPPORT: "不支持该文件类型",
+
+	// ========= 历史记录/kafka =============
+	HISTORY_ADD_FAILED: "历史记录上报失败",
+	KAFKA_SEND_FAILED:  "系统繁忙，消息投递失败",
+	KAFKA_INIT_FAILED:  "消息队列服务异常",
 }
 
 // GetErrorMessage 根据错误码获取错误消息
