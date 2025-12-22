@@ -8,16 +8,17 @@ import (
 	"go-basic-arch/pkg/logger"
 	"io"
 	"net/http"
+	"net/http/pprof"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
-
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
+	"go.uber.org/zap"
 
 	"reflect"
 
@@ -307,6 +308,34 @@ func InitRouter() {
 	{
 		historyGroup.POST("/add", api.AddHistory)
 		historyGroup.GET("/recent", api.GetRecentHistory)
+	}
+
+	monitorGroup := webEngine.Group("/ops")
+	{
+		// 1. Prometheus 指标接口
+		monitorGroup.GET("/metrics", gin.WrapH(promhttp.Handler()))
+
+		// 2. pprof 性能剖析接口 (简单粗暴的挂载方式)
+		// 访问 http://localhost:9922/ops/pprof/ 可以看到菜单
+		monitorGroup.GET("/pprof/*any", gin.WrapH(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			path := r.URL.Path
+			path = strings.TrimPrefix(path, "/ops/pprof/")
+
+			switch path {
+			case "":
+				pprof.Index(w, r)
+			case "cmdline":
+				pprof.Cmdline(w, r)
+			case "profile":
+				pprof.Profile(w, r)
+			case "symbol":
+				pprof.Symbol(w, r)
+			case "trace":
+				pprof.Trace(w, r)
+			default:
+				pprof.Index(w, r)
+			}
+		})))
 	}
 }
 

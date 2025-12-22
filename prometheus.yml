@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s # 每5秒抓取一次，为了测试能更快看到曲线
+
+scrape_configs:
+  - job_name: 'go-basic-arch'
+    scrape_interval: 5s
+    metrics_path: '/ops/metrics' # 对应代码里配置的路由
+    static_configs:
+      - targets: ['app:9922'] # 'app' 是 docker-compose 里的服务名
